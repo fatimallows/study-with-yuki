@@ -37,6 +37,21 @@ html,body{margin:0;height:100%;background:#1a0f08;color:var(--ink);font:16px/1.5
 .pick button{min-height:40px;padding:0 18px;border:0;border-radius:20px;background:transparent;color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer}
 .pick button[aria-pressed=true]{background:var(--amber);color:#3a1f0e}
 .pick button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.sheet{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);padding:22px;border-radius:22px;background:rgba(36,20,10,.92);border:1px solid rgba(255,230,200,.3);backdrop-filter:blur(10px);box-shadow:0 20px 60px rgba(0,0,0,.5);z-index:5}
+.sheet[hidden]{display:none}
+.sheet h2{margin:0 0 6px;font-size:26px;line-height:1.1;color:var(--amber)}
+.sheet p{margin:0 0 14px;font-size:15px;opacity:.9}
+.sheet .tip{font-size:13px;opacity:.7;margin-top:4px}
+.opt{display:block;width:100%;text-align:left;margin:0 0 10px;padding:14px 16px;border-radius:16px;border:1px solid rgba(255,230,200,.3);background:rgba(255,255,255,.06);color:var(--ink);font:600 14px/1.4 Nunito,sans-serif;cursor:pointer}
+.opt:hover{background:rgba(255,207,138,.16)}.opt b{display:block;font-size:17px}.opt em{font-style:normal;font-size:12px;background:var(--amber);color:#3a1f0e;border-radius:10px;padding:1px 8px;margin-left:6px}
+.opt span{display:block;opacity:.8}.opt .at{opacity:1;color:var(--amber);font-weight:800;margin-top:4px}
+.sheet button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.link{background:none;border:0;color:var(--ink);opacity:.7;font:700 14px Nunito,sans-serif;min-height:44px;cursor:pointer;text-decoration:underline}
+.alarm{text-align:center;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 14px rgba(255,207,138,.25),0 20px 60px rgba(0,0,0,.5)}}
+.alarm .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.alarm button{min-height:52px;padding:0 24px;border-radius:26px;border:0;font:800 17px Nunito,sans-serif;cursor:pointer;background:var(--amber);color:#3a1f0e}
+.alarm #snoozeA{background:rgba(255,255,255,.12);color:var(--ink);border:1px solid rgba(255,230,200,.35)}
 .note{position:fixed;top:14px;right:18px;font-size:13px;opacity:.55}
 @media(max-width:600px){.bar{left:12px;right:12px;max-width:none;justify-content:center;opacity:1}.hud{bottom:96px}}
 </style>
@@ -51,10 +66,24 @@ html,body{margin:0;height:100%;background:#1a0f08;color:var(--ink);font:16px/1.5
 <div class="pick" role="group" aria-label="Choose your study buddy"><button data-who="yuki" aria-pressed="true">Yuki</button><button data-who="bubu" aria-pressed="false">Bubu</button></div>
 <div class="bar">
   <select id="preset" aria-label="Timer preset"><option value="50,10">50 / 10</option><option value="25,5">25 / 5</option><option value="90,15">90 / 15</option></select>
+  <button id="nap">Nap</button>
   <button id="go">Start</button>
   <button id="skip">Skip</button>
   <button id="reset">Reset</button>
   <button id="snd">Ambience: off</button>
+</div>
+<div id="napBox" class="sheet" hidden role="dialog" aria-labelledby="napH">
+  <h2 id="napH">Nap time</h2>
+  <p>Studying until 5 AM? Take a 25-minute power nap now. If you're fading again around 1–2 AM, take another one.</p>
+  <button class="opt" data-min="25"><b>Power nap · 25 min <em>recommended</em></b><span>About 5 min to fall asleep + 20 min of light sleep. You wake before deep sleep, so you won't feel groggy.</span><span class="at"></span></button>
+  <button class="opt" data-min="90"><b>Full sleep cycle · 90 min</b><span>Deeper rest. Best if you can spare the time, since you wake at the end of a cycle.</span><span class="at"></span></button>
+  <p class="tip">Turn your volume up and keep the laptop plugged in with the lid open. The alarm rings until you press “I'm up”.</p>
+  <button id="napCancel" class="link">Not now</button>
+</div>
+<div id="alarm" class="sheet alarm" hidden role="alertdialog" aria-labelledby="alH">
+  <h2 id="alH">Wake up! Nap's over</h2>
+  <p>Sit up, drink some water and stretch for a minute before you start again.</p>
+  <div class="row"><button id="stopA">I'm up</button><button id="snoozeA">Snooze 5 min</button></div>
 </div>
 <div class="note">Yuki the snow leopard · study with me</div>
 
@@ -252,26 +281,29 @@ function pick(k){if(!chars[k])return;who=k;for(const c in chars)chars[c].root.vi
   try{localStorage.setItem('studyPal',k)}catch(e){}if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}
 document.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>pick(b.dataset.who));
 addEventListener('hashchange',()=>pick(location.hash.slice(1)));
-let saved='yuki';try{saved=localStorage.getItem('studyPal')||'yuki'}catch(e){}
-pick(chars[location.hash.slice(1)]?location.hash.slice(1):saved);
+let pal='yuki';try{pal=localStorage.getItem('studyPal')||'yuki'}catch(e){}
+pick(chars[location.hash.slice(1)]?location.hash.slice(1):pal);
 
 // ---------- timer ----------
 const $=id=>document.getElementById(id);
 let [fm,bm]=[50,10],mode='focus',session=1,left=fm*60,running=false,endAt=0,tick;
 try{const p=localStorage.getItem('yukiPreset');if(p){$('preset').value=p;[fm,bm]=p.split(',').map(Number);left=fm*60}}catch(e){}
 const fmt=s=>`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
-function paint(){$('time').textContent=fmt(left);$('mode').textContent=(mode==='focus'?'focus':'break')+' · session '+session;
-  document.title=fmt(left)+' · '+(mode==='focus'?'focus':'break');document.body.className=running?'':'idle';
+const clockStr=d=>d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+let saved=null,alarmAt=null,ringing=false,alarmBus=null,flash=null,wl=null;
+const label=()=>mode==='nap'?'nap · alarm at '+clockStr(alarmAt):(mode==='focus'?'focus':'break')+' · session '+session;
+function paint(){$('time').textContent=fmt(left);$('mode').textContent=label();
+  if(!ringing)document.title=fmt(left)+' · '+(mode==='nap'?'nap':mode==='focus'?'focus':'break');$('nap').textContent=mode==='nap'?'End nap':'Nap';document.body.className=running?'':'idle';
   $('go').textContent=running?'Pause':'Start';$('dots').innerHTML=[0,1,2,3].map(i=>`<i class="${i<(session-1)%4+(mode==='rest'?1:0)?'on':''}"></i>`).join('')}
-function loop(){left=Math.max(0,Math.round((endAt-Date.now())/1000));if(left===0){chime();next(true)}paint()}
+function loop(){left=Math.max(0,Math.round((endAt-Date.now())/1000));if(left===0){if(mode==='nap'){ring();return}chime();next(true)}paint()}
 function start(){running=true;endAt=Date.now()+left*1000;clearInterval(tick);tick=setInterval(loop,250);paint()}
 function pause(){running=false;clearInterval(tick);paint()}
 function next(auto){if(mode==='focus'){mode='rest';left=bm*60}else{mode='focus';session++;left=fm*60}if(auto&&running)endAt=Date.now()+left*1000;paint()}
 $('go').onclick=()=>{ensureAudio();running?pause():start()};
-$('skip').onclick=()=>{const r=running;next(false);if(r){running=false;start()}};
-$('reset').onclick=()=>{pause();mode='focus';session=1;left=fm*60;paint()};
+$('skip').onclick=()=>{if(mode==='nap'){endNap();return}const r=running;next(false);if(r){running=false;start()}};
+$('reset').onclick=()=>{if(mode==='nap')endNap();pause();mode='focus';session=1;left=fm*60;paint()};
 $('preset').onchange=e=>{[fm,bm]=e.target.value.split(',').map(Number);try{localStorage.setItem('yukiPreset',e.target.value)}catch(_){}pause();left=(mode==='focus'?fm:bm)*60;paint()};
-document.addEventListener('keydown',e=>{if(e.code==='Space'&&!['SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();$('go').click()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')$('napBox').hidden=true;if(e.code==='Space'&&$('alarm').hidden&&!['SELECT','BUTTON'].includes(e.target.tagName)){e.preventDefault();$('go').click()}});
 let ac,noiseGain,amb=false;
 function ensureAudio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();
   const len=ac.sampleRate*4,buf=ac.createBuffer(1,len,ac.sampleRate),ch=buf.getChannelData(0);let l=0;
@@ -280,6 +312,26 @@ function ensureAudio(){try{if(!ac){ac=new (window.AudioContext||window.webkitAud
   noiseGain=ac.createGain();noiseGain.gain.value=0;src.connect(lp).connect(noiseGain).connect(ac.destination);src.start()}
   if(ac.state==='suspended')ac.resume()}catch(e){}}
 function chime(){if(!ac)return;[880,1318.5,1760].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.35;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.02);g.gain.exponentialRampToValueAtTime(.001,t+1.6);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+1.7)})}
+// ---------- nap + alarm ----------
+async function wake(on){try{if(on&&!wl&&'wakeLock'in navigator)wl=await navigator.wakeLock.request('screen');else if(!on&&wl){await wl.release();wl=null}}catch(e){}}
+function beep(bus,t,v){[1046.5,1318.5,1568,2093].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+i*.12;o.type='triangle';o.frequency.value=f;
+  g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.25);o.connect(g).connect(bus);o.start(s);o.stop(s+.3)})}
+// beeps are booked on the audio clock in advance, so they ring on time even if the tab is in the background
+function armAlarm(sec){disarm();if(!ac)return;alarmBus=ac.createGain();alarmBus.connect(ac.destination);const t0=ac.currentTime+sec;
+  for(let n=0;n<240;n++)beep(alarmBus,t0+n*1.1,Math.min(.6,.12+n*.012))}
+function disarm(){if(alarmBus){try{alarmBus.disconnect()}catch(e){}alarmBus=null}}
+function startNap(m){$('napBox').hidden=true;ensureAudio();if(mode!=='nap')saved={mode,left,session};pause();mode='nap';left=m*60;alarmAt=new Date(Date.now()+m*60000);armAlarm(m*60);start();wake(true)}
+function ring(){pause();ringing=true;$('alarm').hidden=false;$('stopA').focus();let k=0;clearInterval(flash);flash=setInterval(()=>{document.title=(k++%2)?'WAKE UP!':'Nap is over';},700);
+  if(ac&&!alarmBus)armAlarm(0);paint()}
+function endNap(){disarm();clearInterval(flash);ringing=false;$('alarm').hidden=true;pause();wake(false);
+  if(saved){mode=saved.mode;left=saved.left;session=saved.session;saved=null}else{mode='focus';left=fm*60}paint()}
+$('nap').onclick=()=>{if(mode==='nap'){endNap();return}ensureAudio();
+  document.querySelectorAll('#napBox .opt').forEach(b=>b.querySelector('.at').textContent='Alarm at '+clockStr(new Date(Date.now()+b.dataset.min*60000)));$('napBox').hidden=false};
+$('napCancel').onclick=()=>$('napBox').hidden=true;
+document.querySelectorAll('#napBox .opt').forEach(b=>b.onclick=()=>startNap(+b.dataset.min));
+$('stopA').onclick=endNap;
+$('snoozeA').onclick=()=>{disarm();clearInterval(flash);ringing=false;$('alarm').hidden=true;mode='nap';left=300;alarmAt=new Date(Date.now()+300000);armAlarm(300);start()};
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='nap'&&running)wake(true)});
 $('snd').onclick=()=>{ensureAudio();if(!noiseGain)return;amb=!amb;noiseGain.gain.setTargetAtTime(amb?.35:0,ac.currentTime,.4);$('snd').textContent='Ambience: '+(amb?'on':'off')};
 paint();
 
@@ -287,13 +339,13 @@ paint();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function resize(){const w=innerWidth,h=innerHeight,a=w/h;R.setSize(w,h,false);cam.aspect=a;cam.fov=a<1.1?54:a<1.5?42:36;cam.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
-const clock=new T.Clock();let sleep=0,last=0;
+const clock=new T.Clock();let sleep=0,dn=0,last=0;
 const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;
 function frame(){const t=reduce?2:clock.getElapsedTime(),dt=Math.min(t-last,.1);last=t;
-  sleep+=((mode==='rest'?1:0)-sleep)*Math.min(1,dt*1.5);
+  sleep+=(((!ringing&&(mode==='rest'||mode==='nap'))?1:0)-sleep)*Math.min(1,dt*1.5);dn+=((mode==='nap'&&!ringing?1:0)-dn)*Math.min(1,dt*.8);
   cam.position.set(Math.sin(t*.12)*.12,2.15+Math.sin(t*.09)*.04,7.8);cam.lookAt(0,1.35,.4);
   const c=chars[who],br=Math.sin(t*1.3);c.L.scale.set(1+.006*br,1+.014*br,1+.006*br);
-  c.L.rotation.z=sleep*(.05+Math.sin(t*.8)*.025);
+  c.L.rotation.z=sleep*(.05+Math.sin(t*.8)*.025);c.root.position.y=ringing?Math.abs(Math.sin(t*9))*.12:0;
   const bl=(t%5.2)>5.05?.1:1;c.eyes.forEach(e=>e.scale.y=Math.min(bl,1-sleep*.9));
   if(who==='yuki'){yuki.tail.rotation.z=Math.sin(t*.9)*.12*(1-sleep*.6);yuki.tail.rotation.y=Math.sin(t*.6)*.1;
     const tw=(t%8.5)>8.2?Math.sin((t%8.5-8.2)/.3*Math.PI)*.25:0;yuki.ears[0].rotation.z=.42+tw}
@@ -307,7 +359,7 @@ function frame(){const t=reduce?2:clock.getElapsedTime(),dt=Math.min(t-last,.1);
   for(let i=0;i<snowN;i++){let y=sp[i*3+1]-sv[i]*dt;if(y<.4){y=5.1;sp[i*3]=rnd(-3.8,3.8)}sp[i*3+1]=y;sp[i*3]+=Math.sin(t*.8+i)*.0015}
   sg.attributes.position.needsUpdate=true;
   // lamp
-  const fl=1+Math.sin(t*7)*.02+Math.sin(t*2.3)*.03;lamp.intensity=(3-sleep*1.1)*fl;glow.material.opacity=(1-sleep*.45)*fl;
+  const fl=1+Math.sin(t*7)*.02+Math.sin(t*2.3)*.03;lamp.intensity=(3-sleep*1.1-dn*1.3)*fl;glow.material.opacity=(1-sleep*.45-dn*.35)*fl;R.toneMappingExposure=1.25-dn*.35;
   steam.forEach(s=>{const k=(t*.25+s.userData.o)%1;s.position.set(Math.sin(k*6+s.userData.o*9)*.08,.4+k*.9,0);s.scale.setScalar(.18+k*.35);s.material.opacity=Math.sin(k*Math.PI)*.55});
   zz.forEach((s,i)=>{const k=(t*.3+i/3)%1;s.position.set(.65+k*.6,2.15+k*.9,.3);s.material.opacity=sleep*Math.sin(k*Math.PI)*.9});
   R.render(scene,cam);if(!reduce)requestAnimationFrame(frame)}
