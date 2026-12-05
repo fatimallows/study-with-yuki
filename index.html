@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Study with Yuki 3D</title>
+<title>Study buddies</title>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: cozy, sleepy, quiet — a snowy-night study-with-me stream
    IDEA: a soft clay diorama of a library desk, rendered in 3D
-   PICTURE: chibi snow leopard reading under a green banker's lamp, snow outside
+   PICTURE: chibi snow leopard or whale reading under a green banker's lamp, snow outside
    COLOUR and TYPE: walnut, night navy, lamp amber, lamp green; Nunito rounded
    LAYOUT: full-bleed 3D scene, big soft timer bottom-left, controls bottom-right */
 :root{color-scheme:dark;--ink:#fff8ee;--amber:#ffcf8a}
@@ -33,10 +33,14 @@ html,body{margin:0;height:100%;background:#1a0f08;color:var(--ink);font:16px/1.5
 .bar button,.bar select{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid rgba(255,230,200,.35);background:rgba(30,16,8,.6);color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer;backdrop-filter:blur(6px)}
 .bar button:hover{background:rgba(70,40,20,.75)}
 .bar :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.pick{position:fixed;top:12px;left:clamp(12px,3vw,40px);display:flex;gap:6px;padding:5px;border-radius:26px;background:rgba(30,16,8,.55);backdrop-filter:blur(6px);border:1px solid rgba(255,230,200,.25)}
+.pick button{min-height:40px;padding:0 18px;border:0;border-radius:20px;background:transparent;color:var(--ink);font:800 15px Nunito,sans-serif;cursor:pointer}
+.pick button[aria-pressed=true]{background:var(--amber);color:#3a1f0e}
+.pick button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
 .note{position:fixed;top:14px;right:18px;font-size:13px;opacity:.55}
 @media(max-width:600px){.bar{left:12px;right:12px;max-width:none;justify-content:center;opacity:1}.hud{bottom:96px}}
 </style>
-<canvas id="c" aria-label="3D scene: a chibi snow leopard studying at a desk on a snowy night"></canvas>
+<canvas id="c" aria-label="3D scene: a chibi study buddy at a desk on a snowy night"></canvas>
 <div class="vig"></div>
 <div id="load">Warming up the lamp…</div>
 <div class="hud">
@@ -44,6 +48,7 @@ html,body{margin:0;height:100%;background:#1a0f08;color:var(--ink);font:16px/1.5
   <div id="time">50:00</div>
   <div id="dots"></div>
 </div>
+<div class="pick" role="group" aria-label="Choose your study buddy"><button data-who="yuki" aria-pressed="true">Yuki</button><button data-who="bubu" aria-pressed="false">Bubu</button></div>
 <div class="bar">
   <select id="preset" aria-label="Timer preset"><option value="50,10">50 / 10</option><option value="25,5">25 / 5</option><option value="90,15">90 / 15</option></select>
   <button id="go">Start</button>
@@ -90,6 +95,14 @@ const sky=tex(1024,640,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.add
   g.fillStyle='#141c3a';g.beginPath();g.moveTo(0,h);let pts=[[0,520],[90,460],[180,500],[250,430],[350,490],[440,450],[520,505],[630,440],[720,495],[820,430],[910,480],[1024,450]];pts.forEach(p=>g.lineTo(p[0],p[1]));g.lineTo(w,h);g.fill();
   g.strokeStyle='#e8eefc';g.lineWidth=10;g.lineJoin='round';g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.stroke();
   g.fillStyle='#ffcf7a';[[200,540],[470,530],[760,540],[930,520]].forEach(([x,y])=>g.fillRect(x,y,18,24))});
+const skySea=tex(1024,640,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,400);gr.addColorStop(0,'#0a1330');gr.addColorStop(1,'#2c3d6c');g.fillStyle=gr;g.fillRect(0,0,w,400);
+  g.fillStyle='rgba(253,243,214,.08)';g.beginPath();g.arc(780,130,110,0,7);g.fill();g.fillStyle='#fbf1d4';g.beginPath();g.arc(780,130,52,0,7);g.fill();
+  g.fillStyle='#16244a';g.beginPath();g.moveTo(0,400);[[0,372],[70,350],[150,365],[230,340],[300,372],[360,400]].forEach(p=>g.lineTo(p[0],p[1]));g.fill();
+  g.fillStyle='#1b2a52';g.fillRect(150,250,26,120);g.fillStyle='#e9eefc';g.fillRect(150,280,26,14);g.fillRect(150,320,26,14);g.fillStyle='#ffd98a';g.fillRect(148,236,30,16);
+  g.fillStyle='rgba(255,217,138,.18)';g.beginPath();g.moveTo(178,244);g.lineTo(420,200);g.lineTo(420,290);g.fill();
+  const sea=g.createLinearGradient(0,400,0,h);sea.addColorStop(0,'#1d3160');sea.addColorStop(1,'#0b1634');g.fillStyle=sea;g.fillRect(0,400,w,h-400);
+  for(let i=0;i<46;i++){const y=408+i*5,ww=Math.max(6,120-i*2.2)*(0.5+Math.random()*.7);g.fillStyle=`rgba(251,241,212,${.75-i*.014})`;g.fillRect(780-ww/2+(Math.random()-.5)*30,y,ww,2.5)}
+  g.strokeStyle='rgba(160,190,240,.18)';g.lineWidth=2;for(let i=0;i<40;i++){const x=Math.random()*w,y=420+Math.random()*200;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+14,y-5,x+28,y);g.stroke()}});
 const skyM=new T.MeshBasicMaterial({map:sky});add(new T.PlaneGeometry(7.6,4.6),skyM,[0,2.75,-3.6],scene,false);
 const latM=mat('#2b170a');
 for(let i=0;i<=8;i++)add(new T.BoxGeometry(i%8?.07:.22,4.7,.12),latM,[-3.8+i*.95,2.75,-3.2]);
@@ -110,9 +123,27 @@ for(const s of [-1,1]){const x0=s*5.6;add(new T.BoxGeometry(2.6,7,.7),mat('#2a16
 const grain=tex(1024,256,(g,w,h)=>{g.fillStyle='#7a4826';g.fillRect(0,0,w,h);for(let i=0;i<70;i++){g.strokeStyle=`rgba(${60+Math.random()*30},${30+Math.random()*15},12,.35)`;g.lineWidth=rnd(1,4);g.beginPath();const y=rnd(0,h);g.moveTo(0,y);for(let x=0;x<=w;x+=64)g.lineTo(x,y+Math.sin(x/120+i)*6);g.stroke()}});
 add(new T.BoxGeometry(14,.3,5),mat('#ffffff',{map:grain,roughness:.55}),[0,-.15,.5]);
 
-// ---------- Yuki ----------
-const L=new T.Group();L.position.set(0,0,.1);scene.add(L);
-const A=1.2,B=1.0,C=1.05,CY=1.0;
+// ---------- characters ----------
+const A=1.2,B=1.0,C=1.05,CY=1.0,Z=V(0,0,1);
+function surf(x,y){const z=C*Math.sqrt(Math.max(0,1-(x/A)**2-((y-CY)/B)**2));return[V(x,y,z),V(x/A/A,(y-CY)/B/B,z/C/C).normalize()]}
+function on(L,o,x,y,off){const[p,n]=surf(x,y);o.position.copy(p.addScaledVector(n,off));o.quaternion.setFromUnitVectors(Z,n);L.add(o);return o}
+const eyeM=mat('#161a26',{roughness:.12}),hiM=new T.MeshBasicMaterial({color:'#ffffff'}),blushM=mat('#f49aac',{transparent:true,opacity:.6,roughness:1});
+function face(L,ex,ey,bx,by,mouth){
+  const eyes=[-1,1].map(s=>{const g=new T.Group();const e=new T.Mesh(new T.SphereGeometry(.13,32,24),eyeM);e.scale.set(1,1.3,.5);g.add(e);
+    const h1=new T.Mesh(new T.SphereGeometry(.038,16,12),hiM);h1.position.set(-.045,.075,.06);g.add(h1);
+    const h2=new T.Mesh(new T.SphereGeometry(.018,12,8),hiM);h2.position.set(.04,-.06,.06);g.add(h2);return on(L,g,s*ex,ey,.025)});
+  [-1,1].forEach(s=>{const b=new T.Mesh(new T.CircleGeometry(.17,32),blushM);b.scale.set(1,.55,1);on(L,b,s*bx,by,.012)});
+  const pts=mouth.map(([x,y])=>{const[p,n]=surf(x,y);return p.addScaledVector(n,.012)});
+  L.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),40,.014,8),mat('#3f4450')));
+  return eyes}
+const tmpV=V(0,0,0);
+function taperTube(curve,n,r0,r1){const R=18,g=new T.TubeGeometry(curve,n,1,R);const p=g.attributes.position;
+  for(let i=0;i<=n;i++){const c=curve.getPointAt(i/n),r=r0+(r1-r0)*Math.pow(i/n,.85);for(let j=0;j<=R;j++){const k=i*(R+1)+j;tmpV.fromBufferAttribute(p,k).sub(c).multiplyScalar(r).add(c);p.setXYZ(k,tmpV.x,tmpV.y,tmpV.z)}}return g}
+function soft(shape,depth,bev){const g=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelThickness:bev,bevelSize:bev*.8,bevelSegments:6,curveSegments:32});g.translate(0,0,-depth/2);g.computeVertexNormals();return g}
+
+// --- Yuki the snow leopard ---
+const yuki={root:new T.Group(),L:new T.Group()};yuki.root.add(yuki.L);yuki.L.position.set(0,0,.1);scene.add(yuki.root);
+{const L=yuki.L;
 const furTex=tex(1024,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#ffffff');gr.addColorStop(.7,'#f1f3f7');gr.addColorStop(1,'#d6dce6');g.fillStyle=gr;g.fillRect(0,0,w,h);
   const pts=[];let tries=0;while(pts.length<46&&tries++<4000){const u=Math.random(),v=rnd(.12,.8);
     if(u>.1&&u<.4&&v>.33)continue;if(u>.16&&u<.34&&v<.33&&Math.random()<.6)continue;
@@ -120,37 +151,55 @@ const furTex=tex(1024,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.
   for(const[u,v]of pts){const x=u*w,y=v*h,r=rnd(10,16);g.fillStyle='#dfe3ea';g.beginPath();g.ellipse(x,y,r*1.15,r,0,0,7);g.fill();
     g.strokeStyle='#4b505c';g.lineWidth=6;g.lineCap='round';const n=3+(Math.random()*2|0);for(let k=0;k<n;k++){const a=k/n*6.28+rnd(0,.6);g.beginPath();g.ellipse(x,y,r*1.15,r,0,a,a+6.28/n*.62);g.stroke()}}});
 const fur=mat('#ffffff',{map:furTex,roughness:.95});
-const body=add(new T.SphereGeometry(1,72,54),fur,[0,CY,0],L);body.scale.set(A,B,C);
-const Z=V(0,0,1);
-function surf(x,y){const z=C*Math.sqrt(Math.max(0,1-(x/A)**2-((y-CY)/B)**2));return[V(x,y,z),V(x/A/A,(y-CY)/B/B,z/C/C).normalize()]}
-function on(o,x,y,off){const[p,n]=surf(x,y);o.position.copy(p.addScaledVector(n,off));o.quaternion.setFromUnitVectors(Z,n);L.add(o);return o}
-const eyeM=mat('#161a26',{roughness:.12}),hiM=new T.MeshBasicMaterial({color:'#ffffff'});
-const eyes=[-1,1].map(s=>{const g=new T.Group();const e=new T.Mesh(new T.SphereGeometry(.13,32,24),eyeM);e.scale.set(1,1.3,.5);g.add(e);
-  const h1=new T.Mesh(new T.SphereGeometry(.038,16,12),hiM);h1.position.set(-.045,.075,.06);g.add(h1);
-  const h2=new T.Mesh(new T.SphereGeometry(.018,12,8),hiM);h2.position.set(.04,-.06,.06);g.add(h2);return on(g,s*.36,1.1,.025)});
-const blushM=mat('#f49aac',{transparent:true,opacity:.6,roughness:1});
-[-1,1].forEach(s=>{const b=new T.Mesh(new T.CircleGeometry(.17,32),blushM);b.scale.set(1,.55,1);on(b,s*.64,.9,.012)});
-const nose=new T.Mesh(new T.SphereGeometry(.06,20,14),mat('#f08ea0',{roughness:.4}));nose.scale.set(1.3,.8,.6);on(nose,0,.96,.02);
-const mouthPts=[[-.13,.885],[-.065,.845],[0,.88],[.065,.845],[.13,.885]].map(([x,y])=>{const[p,n]=surf(x,y);return p.addScaledVector(n,.012)});
-L.add(new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(mouthPts),40,.014,8),mat('#3f4450')));
-[[-.2,.9],[-.23,.85],[.2,.9],[.23,.85]].forEach(([x,y])=>on(new T.Mesh(new T.SphereGeometry(.018,8,6),mat('#9aa3b3')),x,y,.008));
-// ears
-const ears=[-1,1].map(s=>{const g=new T.Group();g.position.set(s*.72,1.74,-.05);g.rotation.z=-s*.42;L.add(g);
+add(new T.SphereGeometry(1,72,54),fur,[0,CY,0],L).scale.set(A,B,C);
+yuki.eyes=face(L,.36,1.1,.64,.9,[[-.13,.885],[-.065,.845],[0,.88],[.065,.845],[.13,.885]]);
+const nose=new T.Mesh(new T.SphereGeometry(.06,20,14),mat('#f08ea0',{roughness:.4}));nose.scale.set(1.3,.8,.6);on(L,nose,0,.96,.02);
+[[-.2,.9],[-.23,.85],[.2,.9],[.23,.85]].forEach(([x,y])=>on(L,new T.Mesh(new T.SphereGeometry(.018,8,6),mat('#9aa3b3')),x,y,.008));
+yuki.ears=[-1,1].map(s=>{const g=new T.Group();g.position.set(s*.72,1.74,-.05);g.rotation.z=-s*.42;L.add(g);
   add(new T.SphereGeometry(.31,32,24),mat('#575d6a'),[0,0,-.04],g).scale.set(1.05,.9,.42);
   add(new T.SphereGeometry(.28,32,24),fur,[0,-.02,0],g).scale.set(1,.85,.42);
   add(new T.SphereGeometry(.16,24,16),mat('#f5bfca',{roughness:.9}),[0,-.04,.09],g).scale.set(1,.85,.3);return g});
-// tail
-const tailTex=tex(512,64,(g,w,h)=>{g.fillStyle='#f1f3f7';g.fillRect(0,0,w,h);g.fillStyle='#4b505c';for(let x=60;x<w;x+=72){g.fillRect(x,0,18,h)}g.fillRect(w-26,0,26,h)});
-const tail=new T.Group();tail.position.set(.8,.3,-.7);L.add(tail);
+const tailTex=tex(512,64,(g,w,h)=>{g.fillStyle='#f1f3f7';g.fillRect(0,0,w,h);g.fillStyle='#4b505c';for(let x=60;x<w;x+=72)g.fillRect(x,0,18,h);g.fillRect(w-26,0,26,h)});
+yuki.tail=new T.Group();yuki.tail.position.set(.8,.3,-.7);L.add(yuki.tail);
 const tc=new T.CatmullRomCurve3([V(0,0,0),V(.5,.1,-.05),V(.92,.6,-.1),V(.96,1.25,-.1),V(.7,1.6,-.05),V(.44,1.45,0)]);
-add(new T.TubeGeometry(tc,120,.17,18),mat('#ffffff',{map:tailTex,roughness:.95}),[0,0,0],tail);
-add(new T.SphereGeometry(.17,24,16),mat('#4b505c',{roughness:.95}),[.44,1.45,0],tail);
-// paws
-[-1,1].forEach(s=>{const p=add(new T.SphereGeometry(.27,32,24),mat('#f3f5f9',{roughness:.95}),[s*.86,.17,1.22]);p.scale.set(1.05,.62,1.15);
-  for(const dx of[-.07,.07])add(new T.BoxGeometry(.012,.05,.1),mat('#c3cad6'),[s*.86+dx,.27,1.48],scene,false)});
-// zzz
-const zTex=t=>tex(128,128,(g)=>{g.font='800 96px Nunito, sans-serif';g.fillStyle='#e6eeff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,70)});
-const zz=['z','z','Z'].map((t,i)=>{const s=new T.Sprite(new T.SpriteMaterial({map:zTex(t),transparent:true,opacity:0,depthWrite:false}));s.scale.setScalar(.28+i*.07);scene.add(s);return s});
+add(new T.TubeGeometry(tc,120,.17,18),mat('#ffffff',{map:tailTex,roughness:.95}),[0,0,0],yuki.tail);
+add(new T.SphereGeometry(.17,24,16),mat('#4b505c',{roughness:.95}),[.44,1.45,0],yuki.tail);
+[-1,1].forEach(s=>{const p=add(new T.SphereGeometry(.27,32,24),mat('#f3f5f9',{roughness:.95}),[s*.86,.17,1.22],yuki.root);p.scale.set(1.05,.62,1.15);
+  for(const dx of[-.07,.07])add(new T.BoxGeometry(.012,.05,.1),mat('#c3cad6'),[s*.86+dx,.27,1.48],yuki.root,false)});
+}
+
+// --- Bubu the whale ---
+const bubu={root:new T.Group(),L:new T.Group()};bubu.root.add(bubu.L);bubu.L.position.set(0,0,.1);scene.add(bubu.root);
+{const L=bubu.L;
+const skin=tex(1024,512,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#5b9ad6');gr.addColorStop(.6,'#78b1e5');gr.addColorStop(1,'#8cbfeb');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  const bx=.25*w;g.save();g.translate(bx,h);g.scale(1.6,1);const rg=g.createRadialGradient(0,0,10,0,0,240);rg.addColorStop(0,'#f6f9ff');rg.addColorStop(.62,'#eef5fe');rg.addColorStop(1,'rgba(238,245,254,0)');g.fillStyle=rg;g.fillRect(-300,-300,600,300);g.restore();
+  g.strokeStyle='rgba(130,165,210,.45)';g.lineWidth=4;g.lineCap='round';for(let i=-4;i<=4;i++){const x=bx+i*34;g.beginPath();g.moveTo(x,.67*h);g.quadraticCurveTo(x+i*3,.75*h,x+i*6,.84*h);g.stroke()}
+  g.fillStyle='rgba(255,255,255,.3)';for(let i=0;i<40;i++){const u=Math.random(),v=.08+Math.random()*.3;if(u>.13&&u<.37&&v>.28)continue;g.beginPath();g.arc(u*w,v*h,4+Math.random()*8,0,7);g.fill()}});
+const blue=mat('#6aa8e0',{roughness:.75}),under=mat('#dbe9f8',{roughness:.8});
+add(new T.SphereGeometry(1,72,54),mat('#ffffff',{map:skin,roughness:.8}),[0,CY,0],L).scale.set(A,B,C);
+bubu.eyes=face(L,.38,1.08,.67,.88,[[-.13,.9],[-.07,.865],[0,.853],[.07,.865],[.13,.9]]);
+add(new T.SphereGeometry(.07,12,8),mat('#3d6d9e'),[0,1.995,0],L,false).scale.set(1.6,.4,1);
+const dropM=mat('#bfe3ff',{roughness:.15,transparent:true,opacity:.9});
+bubu.drops=[...Array(16)].map((_,i)=>{const d=add(new T.SphereGeometry(.05+Math.random()*.04,12,8),dropM.clone(),[0,2,0],L,false);d.userData={a:i/16*6.28+Math.random()*.3,s:.8+Math.random()*.5,r:.45+Math.random()*.5};return d});
+// tail stock: thick at the body, narrowing toward the fluke
+bubu.tail=new T.Group();bubu.tail.position.set(-.78,.38,-.62);L.add(bubu.tail);
+const tc=new T.CatmullRomCurve3([V(.25,-.05,.15),V(0,0,0),V(-.36,.12,-.14),V(-.6,.46,-.24),V(-.68,.88,-.24),V(-.63,1.12,-.2)]);
+add(taperTube(tc,90,.34,.085),blue,[0,0,0],bubu.tail);
+// fluke: two swept-back lobes with a centre notch
+const fs=new T.Shape();fs.moveTo(0,-.02);
+fs.bezierCurveTo(.1,.02,.3,.08,.6,.36);fs.bezierCurveTo(.5,.37,.3,.3,.08,.3);fs.lineTo(0,.22);fs.lineTo(-.08,.3);
+fs.bezierCurveTo(-.3,.3,-.5,.37,-.6,.36);fs.bezierCurveTo(-.3,.08,-.1,.02,0,-.02);
+bubu.fluke=new T.Group();bubu.fluke.position.copy(tc.getPointAt(1));bubu.tail.add(bubu.fluke);
+const fk=add(soft(fs,.04,.045),blue,[0,-.03,0],bubu.fluke);fk.scale.setScalar(1.35);bubu.fluke.rotation.set(-.35,.25,.08);
+// pectoral flippers: long tapered paddles resting on the book
+const ps=new T.Shape();ps.moveTo(0,-.13);
+ps.bezierCurveTo(.28,-.17,.58,-.11,.76,-.02);ps.bezierCurveTo(.84,.03,.8,.1,.7,.1);ps.bezierCurveTo(.48,.12,.22,.15,0,.13);ps.bezierCurveTo(-.06,.06,-.06,-.06,0,-.13);
+const pg=soft(ps,.03,.05);
+bubu.fins=[-1,1].map(s=>{const g=new T.Group();g.position.set(s*.86,.46,.5);g.scale.x=s;bubu.root.add(g);
+  const g2=new T.Group();g2.rotation.set(0,-1.05,-.27);g.add(g2);
+  const m=add(pg,blue,[0,0,0],g2);m.rotation.x=-Math.PI/2;m.scale.set(1.25,1.25,.65);
+  const u=add(pg,under,[0,-.03,0],g2);u.rotation.x=-Math.PI/2;u.scale.set(1.2,1.15,.4);return g2});
+}
 
 // ---------- open book ----------
 const pageTex=tex(256,256,(g,w,h)=>{g.fillStyle='#fbf4e6';g.fillRect(0,0,w,h);g.fillStyle='rgba(120,100,70,.28)';for(let y=30;y<h-20;y+=18)g.fillRect(24,y,w-48-(Math.random()*60|0),5)});
@@ -191,6 +240,21 @@ const handle=add(new T.TorusGeometry(.1,.028,12,24,Math.PI*1.2),mat('#fde3ea',{r
 const steamTex=tex(64,64,(g)=>{const r=g.createRadialGradient(32,32,0,32,32,32);r.addColorStop(0,'rgba(255,255,255,.5)');r.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=r;g.fillRect(0,0,64,64)});
 const steam=[...Array(7)].map((_,i)=>{const s=new T.Sprite(new T.SpriteMaterial({map:steamTex,transparent:true,depthWrite:false}));s.userData.o=i/7;cup.add(s);return s});
 
+const zTex=t=>tex(128,128,(g)=>{g.font='800 96px Nunito, sans-serif';g.fillStyle='#e6eeff';g.textAlign='center';g.textBaseline='middle';g.fillText(t,64,70)});
+const zz=['z','z','Z'].map((t,i)=>{const s=new T.Sprite(new T.SpriteMaterial({map:zTex(t),transparent:true,opacity:0,depthWrite:false}));s.scale.setScalar(.28+i*.07);scene.add(s);return s});
+
+// ---------- character select ----------
+const chars={yuki:Object.assign(yuki,{name:'Yuki the snow leopard',sky:sky}),bubu:Object.assign(bubu,{name:'Bubu the whale',sky:skySea})};
+let who='yuki';
+function pick(k){if(!chars[k])return;who=k;for(const c in chars)chars[c].root.visible=c===k;skyM.map=chars[k].sky;skyM.needsUpdate=true;
+  document.querySelector('.note').textContent=chars[k].name+' · study with me';
+  document.querySelectorAll('[data-who]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.who===k));
+  try{localStorage.setItem('studyPal',k)}catch(e){}if(location.hash!=='#'+k)history.replaceState(null,'','#'+k)}
+document.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>pick(b.dataset.who));
+addEventListener('hashchange',()=>pick(location.hash.slice(1)));
+let saved='yuki';try{saved=localStorage.getItem('studyPal')||'yuki'}catch(e){}
+pick(chars[location.hash.slice(1)]?location.hash.slice(1):saved);
+
 // ---------- timer ----------
 const $=id=>document.getElementById(id);
 let [fm,bm]=[50,10],mode='focus',session=1,left=fm*60,running=false,endAt=0,tick;
@@ -228,11 +292,15 @@ const ease=x=>x<.5?2*x*x:1-(-2*x+2)**2/2;
 function frame(){const t=reduce?2:clock.getElapsedTime(),dt=Math.min(t-last,.1);last=t;
   sleep+=((mode==='rest'?1:0)-sleep)*Math.min(1,dt*1.5);
   cam.position.set(Math.sin(t*.12)*.12,2.15+Math.sin(t*.09)*.04,7.8);cam.lookAt(0,1.35,.4);
-  const br=Math.sin(t*1.3);L.scale.set(1+.006*br,1+.014*br,1+.006*br);
-  L.rotation.z=sleep*(.05+Math.sin(t*.8)*.025);
-  const bl=(t%5.2)>5.05?.1:1;eyes.forEach(e=>e.scale.y=Math.min(bl,1-sleep*.9));
-  tail.rotation.z=Math.sin(t*.9)*.12*(1-sleep*.6);tail.rotation.y=Math.sin(t*.6)*.1;
-  const tw=(t%8.5)>8.2?Math.sin((t%8.5-8.2)/.3*Math.PI)*.25:0;ears[0].rotation.z=.42+tw;
+  const c=chars[who],br=Math.sin(t*1.3);c.L.scale.set(1+.006*br,1+.014*br,1+.006*br);
+  c.L.rotation.z=sleep*(.05+Math.sin(t*.8)*.025);
+  const bl=(t%5.2)>5.05?.1:1;c.eyes.forEach(e=>e.scale.y=Math.min(bl,1-sleep*.9));
+  if(who==='yuki'){yuki.tail.rotation.z=Math.sin(t*.9)*.12*(1-sleep*.6);yuki.tail.rotation.y=Math.sin(t*.6)*.1;
+    const tw=(t%8.5)>8.2?Math.sin((t%8.5-8.2)/.3*Math.PI)*.25:0;yuki.ears[0].rotation.z=.42+tw}
+  else{bubu.tail.rotation.z=-Math.sin(t*.8)*.08*(1-sleep*.6);bubu.tail.rotation.x=Math.sin(t*.6)*.05;
+    bubu.fluke.rotation.z=.08+Math.sin(t*1.6)*.16*(1-sleep*.6);bubu.fluke.rotation.x=-.35+Math.sin(t*1.1)*.12;
+    bubu.fins.forEach((f,i)=>f.rotation.z=-.27+Math.sin(t*1.2+i*2)*.03);
+    const sc=(t%9)/1.8;bubu.drops.forEach(d=>{const u=d.userData,vis=sc<1&&sleep<.5;d.visible=vis;if(vis){d.position.set(Math.cos(u.a)*u.r*sc,2.0+(3.4*sc-2.4*sc*sc)*u.s,Math.sin(u.a)*u.r*sc*.6);d.material.opacity=.9*(1-sc*sc)}})}
   // page flip
   const fc=t%11;flipPivot.visible=sleep<.5&&fc>9.4;if(flipPivot.visible)flipPivot.rotation.z=ease(Math.min(1,(fc-9.4)/1.4))*Math.PI;
   // snow
@@ -241,11 +309,11 @@ function frame(){const t=reduce?2:clock.getElapsedTime(),dt=Math.min(t-last,.1);
   // lamp
   const fl=1+Math.sin(t*7)*.02+Math.sin(t*2.3)*.03;lamp.intensity=(3-sleep*1.1)*fl;glow.material.opacity=(1-sleep*.45)*fl;
   steam.forEach(s=>{const k=(t*.25+s.userData.o)%1;s.position.set(Math.sin(k*6+s.userData.o*9)*.08,.4+k*.9,0);s.scale.setScalar(.18+k*.35);s.material.opacity=Math.sin(k*Math.PI)*.55});
-  zz.forEach((s,i)=>{const k=(t*.3+i/3)%1;s.position.set(.75+k*.6,2.1+k*.9,.3);s.material.opacity=sleep*Math.sin(k*Math.PI)*.9});
+  zz.forEach((s,i)=>{const k=(t*.3+i/3)%1;s.position.set(.65+k*.6,2.15+k*.9,.3);s.material.opacity=sleep*Math.sin(k*Math.PI)*.9});
   R.render(scene,cam);if(!reduce)requestAnimationFrame(frame)}
 frame();if(reduce)setInterval(frame,1000);
 const ld=$('load');ld.style.opacity=0;setTimeout(()=>ld.remove(),900);
-window.__yuki={next:()=>next(false)};
+window.__study={next:()=>next(false),pick};
 }
 }
 </script>
